@@ -1,0 +1,7 @@
+/mnt/d/Backend/instantcom-mm7/app/src/main/java/com/mms/aggregator/MmsAggregatorApplication.java
+/mnt/d/Backend/instantcom-mm7/app/src/main/java/com/mms/aggregator/controller/MmsApiController.java
+/mnt/d/Backend/instantcom-mm7/app/src/main/java/com/mms/aggregator/service/MmsService.java
+/mnt/d/Backend/instantcom-mm7/app/src/main/java/com/mms/aggregator/service/CarrierService.java
+/mnt/d/Backend/instantcom-mm7/app/src/main/java/com/mms/aggregator/model/MmsMessage.java
+/mnt/d/Backend/instantcom-mm7/app/src/main/java/com/mms/aggregator/controller/WebController.java
+/mnt/d/Backend/instantcom-mm7/app/src/main/java/com/mms/aggregator/model/Carrier.java

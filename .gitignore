@@ -1,0 +1,8 @@
+/target
+/.classpath
+/.settings
+/.project
+
+simulator/target/classes/
+app/target/classes/
+src/test/resources/net/instantcom/mm7/lorena.jpg

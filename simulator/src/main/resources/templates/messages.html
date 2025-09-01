@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MM7 Carrier Simulator - Messages</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.7.2/font/bootstrap-icons.css" rel="stylesheet">
+    <style>
+        .media-thumbnail {
+            max-width: 80px;
+            max-height: 80px;
+            object-fit: cover;
+            border-radius: 8px;
+        }
+        .message-card {
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .message-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+    </style>
+</head>
+<body class="bg-light">
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="/">
+                <i class="bi bi-router me-2"></i>MM7 Carrier Simulator
+            </a>
+            <div class="navbar-nav">
+                <a class="nav-link" href="/">
+                    <i class="bi bi-house me-1"></i>Dashboard
+                </a>
+                <span class="nav-link active">
+                    <i class="bi bi-envelope-paper me-1"></i>Messages
+                </span>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container-fluid mt-4">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h2><i class="bi bi-envelope-paper me-2"></i>Received Messages</h2>
+            <button class="btn btn-outline-danger" onclick="clearMessages()">
+                <i class="bi bi-trash me-1"></i>Clear All Messages
+            </button>
+        </div>
+
+        <div th:if="${messages.isEmpty()}" class="text-center py-5">
+            <div class="text-muted">
+                <i class="bi bi-envelope display-1"></i>
+                <h4 class="mt-3">No messages received yet</h4>
+                <p>Messages will appear here when aggregators send MMS to this carrier.</p>
+            </div>
+        </div>
+
+        <div class="row">
+            <div th:each="message : ${messages}" class="col-md-6 col-lg-4 mb-4">
+                <div class="card message-card h-100">
+                    <div class="card-header d-flex justify-content-between">
+                        <span class="text-muted small" th:text="${#temporals.format(message.timestamp, 'yyyy-MM-dd HH:mm:ss')}">2024-01-01 12:30:45</span>
+                        <span class="badge bg-primary" th:if="${!message.mediaFiles.isEmpty()}" th:text="${message.mediaFiles.size()} + ' media'">1 media</span>
+                        <span class="badge bg-secondary" th:if="${message.mediaFiles.isEmpty()}">TEXT</span>
+                    </div>
+                    <div class="card-body">
+                        <div class="row mb-3">
+                            <div class="col-6">
+                                <strong>From:</strong><br>
+                                <span class="text-muted" th:text="${message.sender}">+1234567890</span>
+                            </div>
+                            <div class="col-6">
+                                <strong>To:</strong><br>
+                                <span class="text-muted" th:text="${message.recipient}">+0987654321</span>
+                            </div>
+                        </div>
+
+                        <div th:if="${message.subject}" class="mb-3">
+                            <strong>Subject:</strong><br>
+                            <span class="text-muted" th:text="${message.subject}">Message Subject</span>
+                        </div>
+
+                        <div th:if="${message.textContent}" class="mb-3">
+                            <strong>Text Content:</strong>
+                            <div class="bg-light p-2 rounded mt-1" style="max-height: 100px; overflow-y: auto;">
+                                <small th:text="${message.textContent}">Text content here...</small>
+                            </div>
+                        </div>
+
+                        <div th:if="${!message.mediaFiles.isEmpty()}">
+                            <strong>Media Files:</strong>
+                            <div class="row mt-2">
+                                <div th:each="media : ${message.mediaFiles}" class="col-4 mb-2">
+                                    <div class="text-center">
+                                        <div th:if="${#strings.startsWith(media.contentType, 'image/')}" class="mb-1">
+                                            <img th:src="'/media/' + ${message.messageId} + '/' + ${media.fileName}" 
+                                                 class="media-thumbnail img-fluid" 
+                                                 th:alt="${media.fileName}"
+                                                 style="cursor: pointer;"
+                                                 th:onclick="'showMediaModal(\'' + ${message.messageId} + '\', \'' + ${media.fileName} + '\', \'' + ${media.contentType} + '\')'">
+                                        </div>
+                                        <div th:unless="${#strings.startsWith(media.contentType, 'image/')}" class="mb-1">
+                                            <div class="media-thumbnail bg-secondary d-flex align-items-center justify-content-center text-white mx-auto"
+                                                 style="cursor: pointer;"
+                                                 th:onclick="'downloadMedia(\'' + ${message.messageId} + '\', \'' + ${media.fileName} + '\')'">
+                                                <i class="bi bi-file-earmark fs-4"></i>
+                                            </div>
+                                        </div>
+                                        <small class="text-muted d-block" th:text="${media.fileName}">file.jpg</small>
+                                        <small class="text-muted" th:text="${media.contentType}">image/jpeg</small>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card-footer">
+                        <div class="row">
+                            <div class="col-6">
+                                <small class="text-muted">
+                                    <strong>ID:</strong> <code th:text="${#strings.substring(message.messageId, 0, 8)} + '...'">12345678...</code>
+                                </small>
+                            </div>
+                            <div class="col-6 text-end">
+                                <button class="btn btn-outline-primary btn-sm" th:onclick="'showMessageDetails(\'' + ${message.messageId} + '\')'">
+                                    <i class="bi bi-eye me-1"></i>Details
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Message Details Modal -->
+    <div class="modal fade" id="messageModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Message Details</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body" id="messageModalBody">
+                    Loading...
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Media Modal -->
+    <div class="modal fade" id="mediaModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="mediaModalTitle">Media Preview</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body text-center" id="mediaModalBody">
+                    Loading...
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-primary" id="downloadMediaBtn">
+                        <i class="bi bi-download me-1"></i>Download
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Show message details
+        function showMessageDetails(messageId) {
+            fetch('/api/messages')
+                .then(response => response.json())
+                .then(messages => {
+                    const message = messages.find(m => m.messageId === messageId);
+                    if (message) {
+                        let content = `
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <strong>Message ID:</strong><br>
+                                    <code>${message.messageId}</code>
+                                </div>
+                                <div class="col-md-6">
+                                    <strong>Transaction ID:</strong><br>
+                                    <code>${message.transactionId}</code>
+                                </div>
+                            </div>
+                            <hr>
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <strong>From:</strong><br>
+                                    ${message.sender}
+                                </div>
+                                <div class="col-md-6">
+                                    <strong>To:</strong><br>
+                                    ${message.recipient}
+                                </div>
+                            </div>
+                            <div class="row mt-3">
+                                <div class="col-md-6">
+                                    <strong>Timestamp:</strong><br>
+                                    ${new Date(message.timestamp).toLocaleString()}
+                                </div>
+                                <div class="col-md-6">
+                                    <strong>Subject:</strong><br>
+                                    ${message.subject || 'N/A'}
+                                </div>
+                            </div>
+                        `;
+                        
+                        if (message.textContent) {
+                            content += `
+                                <hr>
+                                <strong>Text Content:</strong><br>
+                                <div class="bg-light p-3 rounded">${message.textContent}</div>
+                            `;
+                        }
+                        
+                        if (message.mediaFiles && message.mediaFiles.length > 0) {
+                            content += '<hr><strong>Media Files:</strong><br>';
+                            message.mediaFiles.forEach(media => {
+                                content += `
+                                    <div class="d-inline-block m-2 text-center">
+                                        ${media.contentType.startsWith('image/') ? 
+                                            `<img src="/media/${messageId}/${media.fileName}" class="img-thumbnail" style="max-width: 200px; cursor: pointer;" onclick="showMediaModal('${messageId}', '${media.fileName}', '${media.contentType}')">` :
+                                            `<div class="bg-secondary text-white p-4 rounded" style="width: 100px; height: 100px; display: flex; align-items: center; justify-content: center; cursor: pointer;" onclick="downloadMedia('${messageId}', '${media.fileName}')"><i class="bi bi-file-earmark fs-1"></i></div>`
+                                        }
+                                        <small class="d-block mt-1">${media.fileName}<br>(${media.contentType})</small>
+                                    </div>
+                                `;
+                            });
+                        }
+                        
+                        document.getElementById('messageModalBody').innerHTML = content;
+                        new bootstrap.Modal(document.getElementById('messageModal')).show();
+                    }
+                });
+        }
+        
+        // Show media modal
+        function showMediaModal(messageId, fileName, contentType) {
+            document.getElementById('mediaModalTitle').textContent = fileName;
+            
+            let content = '';
+            if (contentType.startsWith('image/')) {
+                content = `<img src="/media/${messageId}/${fileName}" class="img-fluid" alt="${fileName}">`;
+            } else if (contentType.startsWith('video/')) {
+                content = `<video controls class="w-100"><source src="/media/${messageId}/${fileName}" type="${contentType}">Your browser does not support the video tag.</video>`;
+            } else if (contentType.startsWith('audio/')) {
+                content = `<audio controls class="w-100"><source src="/media/${messageId}/${fileName}" type="${contentType}">Your browser does not support the audio tag.</audio>`;
+            } else {
+                content = `<div class="bg-light p-4 rounded"><i class="bi bi-file-earmark display-1 text-muted"></i><br><p>Preview not available for this file type.</p></div>`;
+            }
+            
+            document.getElementById('mediaModalBody').innerHTML = content;
+            document.getElementById('downloadMediaBtn').onclick = () => downloadMedia(messageId, fileName);
+            
+            new bootstrap.Modal(document.getElementById('mediaModal')).show();
+        }
+        
+        // Download media
+        function downloadMedia(messageId, fileName) {
+            window.open(`/media/${messageId}/${fileName}`, '_blank');
+        }
+        
+        // Clear all messages
+        function clearMessages() {
+            if (confirm('Are you sure you want to clear all messages?')) {
+                fetch('/api/clear-messages', { method: 'POST' })
+                    .then(response => response.text())
+                    .then(result => {
+                        alert(result);
+                        location.reload();
+                    })
+                    .catch(error => {
+                        alert('Error clearing messages: ' + error);
+                    });
+            }
+        }
+    </script>
+</body>
+</html>

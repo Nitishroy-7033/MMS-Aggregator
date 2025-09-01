@@ -1,0 +1,129 @@
+version: '3.8'
+
+services:
+  # MMS Aggregator Panel
+  mms-aggregator:
+    build: ./app
+    ports:
+      - "8081:8081"
+    environment:
+      - SERVER_PORT=8081
+      - SPRING_PROFILES_ACTIVE=default
+    volumes:
+      - ./logs/aggregator:/app/logs
+    networks:
+      - mm7-network
+    restart: unless-stopped
+    depends_on:
+      - att-carrier
+      - verizon-carrier
+      - tmobile-carrier
+      - sprint-carrier
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8081/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  # AT&T Carrier Simulator
+  att-carrier:
+    build: ./simulator
+    ports:
+      - "8085:8085"
+    environment:
+      - SERVER_PORT=8085
+      - CARRIER_ID=att
+      - CARRIER_NAME=AT&T Mobility
+      - CARRIER_DESCRIPTION=AT&T MM7 Carrier Simulator
+    volumes:
+      - ./logs/att:/app/logs
+    networks:
+      - mm7-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8085/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  # Verizon Carrier Simulator
+  verizon-carrier:
+    build: ./simulator
+    ports:
+      - "8086:8086"
+    environment:
+      - SERVER_PORT=8086
+      - CARRIER_ID=verizon
+      - CARRIER_NAME=Verizon Wireless
+      - CARRIER_DESCRIPTION=Verizon MM7 Carrier Simulator
+    volumes:
+      - ./logs/verizon:/app/logs
+    networks:
+      - mm7-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8086/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  # T-Mobile Carrier Simulator
+  tmobile-carrier:
+    build: ./simulator
+    ports:
+      - "8087:8087"
+    environment:
+      - SERVER_PORT=8087
+      - CARRIER_ID=tmobile
+      - CARRIER_NAME=T-Mobile USA
+      - CARRIER_DESCRIPTION=T-Mobile MM7 Carrier Simulator
+    volumes:
+      - ./logs/tmobile:/app/logs
+    networks:
+      - mm7-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8087/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  # Sprint Carrier Simulator (Inactive in aggregator)
+  sprint-carrier:
+    build: ./simulator
+    ports:
+      - "8088:8088"
+    environment:
+      - SERVER_PORT=8088
+      - CARRIER_ID=sprint
+      - CARRIER_NAME=Sprint Corporation
+      - CARRIER_DESCRIPTION=Sprint MM7 Carrier Simulator (Inactive)
+    volumes:
+      - ./logs/sprint:/app/logs
+    networks:
+      - mm7-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8088/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+networks:
+  mm7-network:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.20.0.0/16
+
+volumes:
+  aggregator-logs:
+  att-logs:
+  verizon-logs:
+  tmobile-logs:
+  sprint-logs:

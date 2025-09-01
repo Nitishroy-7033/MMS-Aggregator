@@ -1,0 +1,74 @@
+version: '3.8'
+
+services:
+  att-carrier:
+    build: .
+    ports:
+      - "8085:8085"
+    environment:
+      - SERVER_PORT=8085
+      - CARRIER_ID=att
+      - CARRIER_NAME=AT&T Mobility
+      - CARRIER_DESCRIPTION=AT&T MM7 Carrier Simulator
+    volumes:
+      - ./logs/att:/app/logs
+    networks:
+      - mm7-network
+    restart: unless-stopped
+
+  verizon-carrier:
+    build: .
+    ports:
+      - "8086:8086"
+    environment:
+      - SERVER_PORT=8086
+      - CARRIER_ID=verizon
+      - CARRIER_NAME=Verizon Wireless
+      - CARRIER_DESCRIPTION=Verizon MM7 Carrier Simulator
+    volumes:
+      - ./logs/verizon:/app/logs
+    networks:
+      - mm7-network
+    restart: unless-stopped
+
+  tmobile-carrier:
+    build: .
+    ports:
+      - "8087:8087"
+    environment:
+      - SERVER_PORT=8087
+      - CARRIER_ID=tmobile
+      - CARRIER_NAME=T-Mobile USA
+      - CARRIER_DESCRIPTION=T-Mobile MM7 Carrier Simulator
+    volumes:
+      - ./logs/tmobile:/app/logs
+    networks:
+      - mm7-network
+    restart: unless-stopped
+
+  sprint-carrier:
+    build: .
+    ports:
+      - "8088:8088"
+    environment:
+      - SERVER_PORT=8088
+      - CARRIER_ID=sprint
+      - CARRIER_NAME=Sprint Corporation
+      - CARRIER_DESCRIPTION=Sprint MM7 Carrier Simulator (Inactive)
+    volumes:
+      - ./logs/sprint:/app/logs
+    networks:
+      - mm7-network
+    restart: unless-stopped
+
+networks:
+  mm7-network:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.20.0.0/16
+
+volumes:
+  airtel-logs:
+  vodafone-logs:
+  jio-logs:

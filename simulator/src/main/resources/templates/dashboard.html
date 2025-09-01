@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MM7 Carrier Simulator - Dashboard</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.7.2/font/bootstrap-icons.css" rel="stylesheet">
+    <style>
+        .media-thumbnail {
+            max-width: 60px;
+            max-height: 60px;
+            object-fit: cover;
+            border-radius: 4px;
+        }
+        .connection-indicator {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            display: inline-block;
+            margin-right: 8px;
+        }
+        .connection-active {
+            background-color: #28a745;
+        }
+        .connection-inactive {
+            background-color: #dc3545;
+        }
+        .stats-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        .recent-activity {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        .message-row {
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        .message-row:hover {
+            background-color: #f8f9fa;
+        }
+    </style>
+</head>
+<body class="bg-light">
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+        <div class="container-fluid">
+            <span class="navbar-brand mb-0 h1">
+                <i class="bi bi-router me-2"></i>MM7 Carrier Simulator
+            </span>
+            <div class="d-flex">
+                <span class="badge bg-success me-2" th:text="'Port: ' + ${config.port}">Port: 8080</span>
+                <span class="badge bg-info" th:text="${config.carrierId}">CARRIER001</span>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container-fluid mt-4">
+        <!-- Carrier Configuration -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header bg-primary text-white">
+                        <h5 class="mb-0"><i class="bi bi-gear me-2"></i>Carrier Configuration</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-3">
+                                <strong>Carrier ID:</strong><br>
+                                <span class="text-muted" th:text="${config.carrierId}">CARRIER001</span>
+                            </div>
+                            <div class="col-md-3">
+                                <strong>Carrier Name:</strong><br>
+                                <span class="text-muted" th:text="${config.carrierName}">Test Carrier</span>
+                            </div>
+                            <div class="col-md-3">
+                                <strong>MM7 Endpoint:</strong><br>
+                                <span class="text-muted" th:text="${config.endpoint}">http://localhost:8080/mm7</span>
+                            </div>
+                            <div class="col-md-3">
+                                <strong>Description:</strong><br>
+                                <span class="text-muted" th:text="${config.description}">MM7 Carrier Simulator</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Statistics Cards -->
+        <div class="row mb-4">
+            <div class="col-md-3">
+                <div class="card stats-card">
+                    <div class="card-body text-center">
+                        <i class="bi bi-envelope-paper display-4"></i>
+                        <h3 th:text="${totalMessages}">0</h3>
+                        <p class="mb-0">Total Messages</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card bg-success text-white">
+                    <div class="card-body text-center">
+                        <i class="bi bi-wifi display-4"></i>
+                        <h3 th:text="${activeConnections}">0</h3>
+                        <p class="mb-0">Active Connections</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card bg-warning text-white">
+                    <div class="card-body text-center">
+                        <i class="bi bi-image display-4"></i>
+                        <h3 th:text="${messagesWithMedia}">0</h3>
+                        <p class="mb-0">Media Files</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card bg-info text-white">
+                    <div class="card-body text-center">
+                        <i class="bi bi-activity display-4"></i>
+                        <h3 id="uptimeHours">0h</h3>
+                        <p class="mb-0">Uptime</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <!-- Active Connections -->
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0"><i class="bi bi-router me-2"></i>Active Aggregator Connections</h5>
+                    </div>
+                    <div class="card-body">
+                        <div th:if="${connections.isEmpty()}" class="text-center text-muted py-4">
+                            <i class="bi bi-wifi-off display-4"></i>
+                            <p class="mt-2">No active connections</p>
+                        </div>
+                        <div th:each="connection : ${connections}" class="mb-3">
+                            <div class="d-flex align-items-center">
+                                <span class="connection-indicator connection-active"></span>
+                                <div class="flex-grow-1">
+                                    <strong th:text="${connection.aggregatorId}">AGG001</strong><br>
+                                    <small class="text-muted">
+                                        <i class="bi bi-geo-alt me-1"></i><span th:text="${connection.ipAddress}">127.0.0.1</span> | 
+                                        <i class="bi bi-clock me-1"></i><span th:text="${#temporals.format(connection.lastActivity, 'HH:mm:ss')}">12:30:45</span>
+                                    </small>
+                                </div>
+                                <span class="badge bg-primary" th:text="${connection.messageCount} + ' msgs'">5 msgs</span>
+                            </div>
+                            <hr th:if="${!connectionStat.last}">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Recent Messages -->
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0"><i class="bi bi-envelope-paper me-2"></i>Recent Messages</h5>
+                        <button class="btn btn-outline-danger btn-sm" onclick="clearMessages()">
+                            <i class="bi bi-trash me-1"></i>Clear All
+                        </button>
+                    </div>
+                    <div class="card-body p-0 recent-activity">
+                        <div th:if="${messages.isEmpty()}" class="text-center text-muted py-4">
+                            <i class="bi bi-envelope display-4"></i>
+                            <p class="mt-2">No messages received yet</p>
+                        </div>
+                        <div th:each="message : ${messages}" class="message-row p-3 border-bottom" th:onclick="'showMessageDetails(\'' + ${message.messageId} + '\')'">
+                            <div class="d-flex align-items-center">
+                                <div class="flex-grow-1">
+                                    <div class="d-flex justify-content-between">
+                                        <strong th:text="${message.sender}">+1234567890</strong>
+                                        <small class="text-muted" th:text="${#temporals.format(message.timestamp, 'HH:mm:ss')}">12:30:45</small>
+                                    </div>
+                                    <div class="text-muted">
+                                        <i class="bi bi-arrow-right me-1"></i><span th:text="${message.recipient}">+0987654321</span>
+                                    </div>
+                                    <div th:if="${message.subject}" class="small text-truncate mt-1" th:text="${message.subject}">Message Subject</div>
+                                </div>
+                                <div class="ms-2">
+                                    <div th:if="${!message.mediaFiles.isEmpty()}" class="d-flex">
+                                        <div th:each="media : ${message.mediaFiles}" class="me-1">
+                                            <img th:if="${#strings.startsWith(media.contentType, 'image/')}" 
+                                                 th:src="'/media/' + ${message.messageId} + '/' + ${media.fileName}" 
+                                                 class="media-thumbnail" 
+                                                 th:alt="${media.fileName}">
+                                            <div th:unless="${#strings.startsWith(media.contentType, 'image/')}" class="media-thumbnail bg-secondary d-flex align-items-center justify-content-center text-white">
+                                                <i class="bi bi-file-earmark"></i>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div th:if="${message.mediaFiles.isEmpty()}" class="badge bg-light text-dark">
+                                        <i class="bi bi-chat-text"></i> TEXT
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Message Details Modal -->
+    <div class="modal fade" id="messageModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Message Details</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body" id="messageModalBody">
+                    Loading...
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        let startTime = new Date();
+        
+        // Update uptime every minute
+        function updateUptime() {
+            const now = new Date();
+            const diffMs = now - startTime;
+            const hours = Math.floor(diffMs / (1000 * 60 * 60));
+            const minutes = Math.floor((diffMs % (1000 * 60 * 60)) / (1000 * 60));
+            document.getElementById('uptimeHours').textContent = hours + 'h ' + minutes + 'm';
+        }
+        
+        // Auto-refresh page every 30 seconds
+        function autoRefresh() {
+            updateUptime();
+            // Refresh statistics
+            fetch('/api/stats')
+                .then(response => response.json())
+                .then(data => {
+                    // Update stats if needed
+                })
+                .catch(error => console.error('Error fetching stats:', error));
+        }
+        
+        // Show message details
+        function showMessageDetails(messageId) {
+            fetch('/api/messages')
+                .then(response => response.json())
+                .then(messages => {
+                    const message = messages.find(m => m.messageId === messageId);
+                    if (message) {
+                        let content = `
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <strong>Message ID:</strong><br>
+                                    <code>${message.messageId}</code>
+                                </div>
+                                <div class="col-md-6">
+                                    <strong>Transaction ID:</strong><br>
+                                    <code>${message.transactionId}</code>
+                                </div>
+                            </div>
+                            <hr>
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <strong>From:</strong><br>
+                                    ${message.sender}
+                                </div>
+                                <div class="col-md-6">
+                                    <strong>To:</strong><br>
+                                    ${message.recipient}
+                                </div>
+                            </div>
+                            <div class="row mt-3">
+                                <div class="col-md-6">
+                                    <strong>Timestamp:</strong><br>
+                                    ${new Date(message.timestamp).toLocaleString()}
+                                </div>
+                                <div class="col-md-6">
+                                    <strong>Subject:</strong><br>
+                                    ${message.subject || 'N/A'}
+                                </div>
+                            </div>
+                        `;
+                        
+                        if (message.textContent) {
+                            content += `
+                                <hr>
+                                <strong>Text Content:</strong><br>
+                                <div class="bg-light p-2 rounded">${message.textContent}</div>
+                            `;
+                        }
+                        
+                        if (message.mediaFiles && message.mediaFiles.length > 0) {
+                            content += '<hr><strong>Media Files:</strong><br>';
+                            message.mediaFiles.forEach(media => {
+                                content += `
+                                    <div class="d-inline-block m-2">
+                                        <div class="text-center">
+                                            ${media.contentType.startsWith('image/') ? 
+                                                `<img src="/media/${messageId}/${media.fileName}" class="img-thumbnail" style="max-width: 150px;">` :
+                                                `<div class="bg-secondary text-white p-3 rounded"><i class="bi bi-file-earmark"></i></div>`
+                                            }
+                                            <small class="d-block mt-1">${media.fileName}<br>(${media.contentType})</small>
+                                        </div>
+                                    </div>
+                                `;
+                            });
+                        }
+                        
+                        document.getElementById('messageModalBody').innerHTML = content;
+                        new bootstrap.Modal(document.getElementById('messageModal')).show();
+                    }
+                });
+        }
+        
+        // Clear all messages
+        function clearMessages() {
+            if (confirm('Are you sure you want to clear all messages?')) {
+                fetch('/api/clear-messages', { method: 'POST' })
+                    .then(response => response.text())
+                    .then(result => {
+                        alert(result);
+                        location.reload();
+                    })
+                    .catch(error => {
+                        alert('Error clearing messages: ' + error);
+                    });
+            }
+        }
+        
+        // Initialize
+        setInterval(autoRefresh, 60000);
+        updateUptime();
+    </script>
+</body>
+</html>

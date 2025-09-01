@@ -1,0 +1,8 @@
+com/mms/aggregator/model/Carrier.class
+com/mms/aggregator/MmsAggregatorApplication.class
+com/mms/aggregator/service/MmsService.class
+com/mms/aggregator/controller/WebController.class
+com/mms/aggregator/model/MmsMessage.class
+com/mms/aggregator/controller/MmsApiController.class
+com/mms/aggregator/model/MmsMessage$MessageStatus.class
+com/mms/aggregator/service/CarrierService.class
